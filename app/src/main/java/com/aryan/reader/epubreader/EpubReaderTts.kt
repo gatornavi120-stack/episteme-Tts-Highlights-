@@ -31,10 +31,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
 import com.aryan.reader.RenderMode
 import com.aryan.reader.epub.EpubChapter
+import com.aryan.reader.loadTtsHighlightStylePrefs
 import com.aryan.reader.paginatedreader.BookPaginator
 import com.aryan.reader.paginatedreader.EpubPageSpread
 import com.aryan.reader.paginatedreader.IPaginator
@@ -49,8 +53,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.math.roundToInt
 
 private const val TTS_MODE_KEY = "tts_mode"
+
+private fun Color.toCssRgba(): String {
+    val r = (red * 255f).roundToInt().coerceIn(0, 255)
+    val g = (green * 255f).roundToInt().coerceIn(0, 255)
+    val b = (blue * 255f).roundToInt().coerceIn(0, 255)
+    val a = alpha.coerceIn(0f, 1f)
+    return "rgba($r, $g, $b, $a)"
+}
 
 @Suppress("unused")
 @OptIn(UnstableApi::class)
@@ -261,6 +274,9 @@ fun TtsHighlightHandler(
     /** Chunk count currently injected into the WebView; re-applies the highlight as it grows. */
     loadedChunkCount: Int = 0,
 ) {
+    val context = LocalContext.current
+    val highlightStyle = loadTtsHighlightStylePrefs(context)
+
     LaunchedEffect(
         ttsState.currentText,
         ttsState.sourceCfi,
@@ -270,6 +286,7 @@ fun TtsHighlightHandler(
         loadedChunkCount,
         currentChapterIndex,
         ttsChapterIndex,
+        highlightStyle,
     ) {
         val text = ttsState.currentText
         val cfi = ttsState.sourceCfi
@@ -293,7 +310,20 @@ fun TtsHighlightHandler(
         if (!text.isNullOrBlank() && !cfi.isNullOrBlank() && offset != -1) {
             val escapedText = escapeJsString(text)
             val escapedCfi = escapeJsString(cfi)
-            val jsCommand = "javascript:window.highlightFromCfi('$escapedCfi', '$escapedText', $offset);"
+            val bgRgba = highlightStyle.effectiveBackgroundColor.toCssRgba()
+            val textColorArg = highlightStyle.effectiveTextColor(Color.Unspecified)
+                ?.takeIf { it.isSpecified }
+                ?.toCssRgba()
+                ?.let { "'$it'" }
+                ?: "null"
+            val jsCommand = """
+                javascript:(function(){
+                    if (window.setTtsHighlightStyle) {
+                        window.setTtsHighlightStyle('$bgRgba', $textColorArg);
+                    }
+                    window.highlightFromCfi('$escapedCfi', '$escapedText', $offset);
+                })();
+            """.trimIndent()
             if (currentRenderMode == RenderMode.VERTICAL_SCROLL) {
                 Timber.tag("TTS_CHAPTER_CHANGE_DIAG").d(
                     "Applying vertical TTS highlight. visibleChapter=$currentChapterIndex " +
@@ -351,7 +381,6 @@ fun TtsHighlightHandler(
         }
     }
 }
-
 // --- Internal Helper Functions ---
 
 @OptIn(UnstableApi::class)
