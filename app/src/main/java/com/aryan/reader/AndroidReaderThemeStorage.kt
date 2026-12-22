@@ -2,18 +2,15 @@
 
 package com.aryan.reader
 
-import com.aryan.reader.shared.ReaderTheme
-
 import android.content.Context
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import com.aryan.reader.epubreader.PREF_CUSTOM_THEMES
 import com.aryan.reader.epubreader.PREF_READER_THEME
 import com.aryan.reader.shared.ReaderTextureFilePrefix
+import com.aryan.reader.shared.ReaderTheme
 import com.aryan.reader.shared.pdf.PdfReverseColorMode
 import org.json.JSONArray
 import org.json.JSONObject
@@ -76,6 +73,112 @@ fun savePdfReverseColorMode(context: Context, mode: PdfReverseColorMode) {
 fun loadPdfReverseColorMode(context: Context): PdfReverseColorMode {
     val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
     return PdfReverseColorMode.fromId(prefs.getString(PREF_PDF_REVERSE_COLOR_MODE, null))
+}
+
+const val PREF_TTS_HIGHLIGHT_BG_COLOR = "tts_highlight_bg_color"
+const val PREF_TTS_HIGHLIGHT_BG_ALPHA = "tts_highlight_bg_alpha"
+const val PREF_TTS_HIGHLIGHT_TEXT_ENABLED = "tts_highlight_text_enabled"
+const val PREF_TTS_HIGHLIGHT_TEXT_COLOR = "tts_highlight_text_color"
+const val PREF_TTS_HIGHLIGHT_TEXT_ALPHA = "tts_highlight_text_alpha"
+
+data class TtsHighlightStylePrefs(
+    val backgroundColor: Color = Color(0xFFFFEB3B),
+    val backgroundAlpha: Float = 0.35f,
+    val customTextColorEnabled: Boolean = false,
+    val textColor: Color = Color.Unspecified,
+    val textAlpha: Float = 1f
+) {
+    val effectiveBackgroundColor: Color
+        get() = backgroundColor.copy(alpha = backgroundAlpha.coerceIn(0f, 1f))
+
+    fun effectiveTextColor(fallbackTextColor: Color): Color? {
+        if (!customTextColorEnabled) return null
+        val base = if (textColor.isSpecified) textColor else fallbackTextColor
+        return base.copy(alpha = textAlpha.coerceIn(0f, 1f))
+    }
+}
+
+fun saveTtsHighlightBgColor(context: Context, color: Color) {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    prefs.edit { putInt(PREF_TTS_HIGHLIGHT_BG_COLOR, color.toArgb()) }
+}
+
+fun loadTtsHighlightBgColor(context: Context, default: Color = Color(0xFFFFEB3B)): Color {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    return if (prefs.contains(PREF_TTS_HIGHLIGHT_BG_COLOR)) {
+        Color(prefs.getInt(PREF_TTS_HIGHLIGHT_BG_COLOR, default.toArgb()))
+    } else {
+        default
+    }
+}
+
+fun saveTtsHighlightBgAlpha(context: Context, alpha: Float) {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    prefs.edit { putFloat(PREF_TTS_HIGHLIGHT_BG_ALPHA, alpha.coerceIn(0f, 1f)) }
+}
+
+fun loadTtsHighlightBgAlpha(context: Context, default: Float = 0.35f): Float {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    return prefs.getFloat(PREF_TTS_HIGHLIGHT_BG_ALPHA, default).coerceIn(0f, 1f)
+}
+
+fun saveTtsHighlightTextEnabled(context: Context, enabled: Boolean) {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    prefs.edit { putBoolean(PREF_TTS_HIGHLIGHT_TEXT_ENABLED, enabled) }
+}
+
+fun loadTtsHighlightTextEnabled(context: Context, default: Boolean = false): Boolean {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    return prefs.getBoolean(PREF_TTS_HIGHLIGHT_TEXT_ENABLED, default)
+}
+
+fun saveTtsHighlightTextColor(context: Context, color: Color) {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    prefs.edit { putInt(PREF_TTS_HIGHLIGHT_TEXT_COLOR, color.toArgb()) }
+}
+
+fun loadTtsHighlightTextColor(context: Context, default: Color = Color.Unspecified): Color {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    return if (prefs.contains(PREF_TTS_HIGHLIGHT_TEXT_COLOR)) {
+        Color(prefs.getInt(PREF_TTS_HIGHLIGHT_TEXT_COLOR, Color.Black.toArgb()))
+    } else {
+        default
+    }
+}
+
+fun saveTtsHighlightTextAlpha(context: Context, alpha: Float) {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    prefs.edit { putFloat(PREF_TTS_HIGHLIGHT_TEXT_ALPHA, alpha.coerceIn(0f, 1f)) }
+}
+
+fun loadTtsHighlightTextAlpha(context: Context, default: Float = 1f): Float {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    return prefs.getFloat(PREF_TTS_HIGHLIGHT_TEXT_ALPHA, default).coerceIn(0f, 1f)
+}
+
+fun loadTtsHighlightStylePrefs(context: Context): TtsHighlightStylePrefs {
+    return TtsHighlightStylePrefs(
+        backgroundColor = loadTtsHighlightBgColor(context),
+        backgroundAlpha = loadTtsHighlightBgAlpha(context),
+        customTextColorEnabled = loadTtsHighlightTextEnabled(context),
+        textColor = loadTtsHighlightTextColor(context),
+        textAlpha = loadTtsHighlightTextAlpha(context)
+    )
+}
+
+fun saveTtsHighlightStylePrefs(context: Context, style: TtsHighlightStylePrefs) {
+    val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    prefs.edit {
+        putInt(PREF_TTS_HIGHLIGHT_BG_COLOR, style.backgroundColor.toArgb())
+        putFloat(PREF_TTS_HIGHLIGHT_BG_ALPHA, style.backgroundAlpha.coerceIn(0f, 1f))
+        putBoolean(PREF_TTS_HIGHLIGHT_TEXT_ENABLED, style.customTextColorEnabled)
+        if (style.textColor.isSpecified) {
+            putInt(PREF_TTS_HIGHLIGHT_TEXT_COLOR, style.textColor.toArgb())
+        } else {
+            remove(PREF_TTS_HIGHLIGHT_TEXT_COLOR)
+        }
+        putFloat(PREF_TTS_HIGHLIGHT_TEXT_ALPHA, style.textAlpha.coerceIn(0f, 1f))
+    }
 }
 
 fun saveCustomThemes(context: Context, themes: List<ReaderTheme>) {
