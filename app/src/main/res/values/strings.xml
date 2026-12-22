@@ -2902,4 +2902,17 @@
     <string name="read_aloud_unavailable_listening">Read aloud unavailable while listening</string>
     <string name="read_aloud_unavailable_listening_desc">Stop the audiobook to read this book aloud</string>
     <string name="content_desc_read_aloud_blocked">Read aloud unavailable while listening</string>
+        <!-- TTS highlight styling -->
+    <string name="tts_highlight_colors_title">TTS highlight colors</string>
+    <string name="tts_highlight_summary_custom">Custom background and spoken text styling</string>
+    <string name="tts_highlight_summary_inherit">Inherit default reader highlight styling</string>
+    <string name="tts_highlight_preview_before">Earlier words&#32;</string>
+    <string name="tts_highlight_preview_active">spoken highlight</string>
+    <string name="tts_highlight_preview_after">&#32;upcoming text</string>
+    <string name="tts_highlight_background">Highlight background</string>
+    <string name="tts_highlight_background_opacity">Highlight opacity</string>
+    <string name="tts_highlight_custom_text_color">Custom spoken text color</string>
+    <string name="tts_highlight_text_color">Spoken text color</string>
+    <string name="tts_highlight_text_opacity">Spoken text opacity</string>
+    <string name="tts_highlight_reset">Reset to default</string>
 </resources>
