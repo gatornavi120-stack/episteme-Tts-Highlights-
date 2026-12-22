@@ -80,7 +80,6 @@
             android:taskAffinity="${applicationId}.externalopen"
             android:excludeFromRecents="true"
             android:launchMode="standard" />
-
         <!-- Trampoline only: it forwards and finishes inside onCreate. -->
         <activity
             android:name=".ExternalFileOpenRouterActivity"
@@ -259,7 +258,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
+                <category android:name="android:intent.category.BROWSABLE" />
                 <data android:scheme="content" />
                 <data android:scheme="file" />
                 <data android:mimeType="text/csv" />
@@ -357,7 +356,6 @@
             </intent-filter>
 
         </activity>
-
         <service
             android:name=".tts.TtsService"
             android:exported="true"
