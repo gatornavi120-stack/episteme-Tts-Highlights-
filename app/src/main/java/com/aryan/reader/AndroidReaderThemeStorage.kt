@@ -5,6 +5,7 @@ package com.aryan.reader
 import android.content.Context
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import com.aryan.reader.epubreader.PREF_CUSTOM_THEMES
