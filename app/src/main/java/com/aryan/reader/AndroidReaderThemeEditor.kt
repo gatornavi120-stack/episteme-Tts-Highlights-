@@ -1,11 +1,11 @@
-@file:OptIn(ExperimentalMaterial3Api::class) @file:Suppress("KotlinConstantConditions")
+@file:OptIn(ExperimentalMaterial3Api::class)
+@file:Suppress("KotlinConstantConditions")
 
 package com.aryan.reader
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,20 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,32 +32,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.aryan.reader.pdf.PdfHighlightColor
 import com.aryan.reader.shared.ReaderTheme
 import com.aryan.reader.shared.pdf.PdfReverseColorMode
 import com.aryan.reader.shared.ui.SharedHighlightPaletteSlotDialog
-import kotlin.math.roundToInt
-
-private enum class TtsColorEditTarget {
-    BACKGROUND,
-    TEXT
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,13 +72,8 @@ fun ReaderThemePanel(
     localDescription: String? = null,
     globalDescription: String? = null,
     selectModeLabel: String? = null,
-    onTtsHighlightStyleChanged: (TtsHighlightStylePrefs) -> Unit = {}
 ) {
     val context = LocalContext.current
-    var ttsPrefs by remember(isVisible) {
-        mutableStateOf(loadTtsHighlightStylePrefs(context))
-    }
-    var showTtsHighlightDialog by remember { mutableStateOf(false) }
 
     com.aryan.reader.shared.ui.SharedReaderThemePanel(
         isVisible = isVisible,
@@ -169,280 +146,7 @@ fun ReaderThemePanel(
             localDescription = localDescription ?: stringResource(R.string.auto_scroll_saved_for_file),
             selectMode = selectModeLabel ?: stringResource(R.string.content_desc_select_mode),
         ),
-        extraSectionContent = {
-            TtsHighlightQuickTrigger(
-                prefs = ttsPrefs,
-                onOpenEditor = { showTtsHighlightDialog = true },
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
     )
-
-    if (showTtsHighlightDialog) {
-        val activeTheme = (customThemes + builtInThemes).firstOrNull { it.id == currentThemeId }
-        TtsHighlightColorsDialog(
-            initialPrefs = ttsPrefs,
-            themeBackgroundColor = activeTheme?.backgroundColor ?: MaterialTheme.colorScheme.surface,
-            themeTextColor = activeTheme?.textColor ?: MaterialTheme.colorScheme.onSurface,
-            onDismiss = { showTtsHighlightDialog = false },
-            onSave = { updated ->
-                ttsPrefs = updated
-                saveTtsHighlightStylePrefs(context, updated)
-                onTtsHighlightStyleChanged(updated)
-                showTtsHighlightDialog = false
-            }
-        )
-    }
-}
-
-@Composable
-private fun TtsHighlightQuickTrigger(
-    prefs: TtsHighlightStylePrefs,
-    onOpenEditor: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val bgPercent = (prefs.backgroundAlpha * 100).roundToInt()
-    val textPercent = (prefs.textAlpha * 100).roundToInt()
-    val summary = if (prefs.customTextColorEnabled) {
-        stringResource(R.string.tts_highlight_summary_custom, bgPercent, textPercent)
-    } else {
-        stringResource(R.string.tts_highlight_summary_inherit, bgPercent)
-    }
-
-    Surface(
-        onClick = onOpenEditor,
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.tts_highlight_colors_title),
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(prefs.effectiveBackgroundColor)
-                )
-                if (prefs.customTextColorEnabled) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(prefs.textColor.copy(alpha = prefs.textAlpha))
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TtsHighlightColorsDialog(
-    initialPrefs: TtsHighlightStylePrefs,
-    themeBackgroundColor: Color,
-    themeTextColor: Color,
-    onDismiss: () -> Unit,
-    onSave: (TtsHighlightStylePrefs) -> Unit
-) {
-    var draft by remember { mutableStateOf(initialPrefs) }
-    var editingTarget by remember { mutableStateOf<TtsColorEditTarget?>(null) }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.tts_highlight_colors_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = themeBackgroundColor,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val activeText = draft.effectiveTextColor(themeTextColor) ?: themeTextColor
-                    Text(
-                        text = buildAnnotatedString {
-                            append(stringResource(R.string.tts_highlight_preview_before))
-                            withStyle(
-                                SpanStyle(
-                                    background = draft.effectiveBackgroundColor,
-                                    color = activeText
-                                )
-                            ) {
-                                append(stringResource(R.string.tts_highlight_preview_active))
-                            }
-                            append(stringResource(R.string.tts_highlight_preview_after))
-                        },
-                        color = themeTextColor,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.tts_highlight_background),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Surface(
-                        onClick = { editingTarget = TtsColorEditTarget.BACKGROUND },
-                        shape = RoundedCornerShape(8.dp),
-                        color = draft.backgroundColor,
-                        modifier = Modifier.size(36.dp)
-                    ) {}
-                }
-
-                Column {
-                    Text(
-                        text = stringResource(
-                            R.string.tts_highlight_background_opacity,
-                            (draft.backgroundAlpha * 100).roundToInt()
-                        ),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Slider(
-                        value = draft.backgroundAlpha,
-                        onValueChange = { draft = draft.copy(backgroundAlpha = it.coerceIn(0f, 1f)) },
-                        valueRange = 0f..1f
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.tts_highlight_custom_text_color),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Switch(
-                        checked = draft.customTextColorEnabled,
-                        onCheckedChange = { enabled ->
-                            val nextColor = if (enabled && !draft.textColor.isSpecified) {
-                                themeTextColor
-                            } else {
-                                draft.textColor
-                            }
-                            draft = draft.copy(customTextColorEnabled = enabled, textColor = nextColor)
-                        }
-                    )
-                }
-
-                if (draft.customTextColorEnabled) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.tts_highlight_text_color),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        val swatchColor = if (draft.textColor.isSpecified) draft.textColor else themeTextColor
-                        Surface(
-                            onClick = { editingTarget = TtsColorEditTarget.TEXT },
-                            shape = RoundedCornerShape(8.dp),
-                            color = swatchColor,
-                            modifier = Modifier.size(36.dp)
-                        ) {}
-                    }
-
-                    Column {
-                        Text(
-                            text = stringResource(
-                                R.string.tts_highlight_text_opacity,
-                                (draft.textAlpha * 100).roundToInt()
-                            ),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        Slider(
-                            value = draft.textAlpha,
-                            onValueChange = { draft = draft.copy(textAlpha = it.coerceIn(0f, 1f)) },
-                            valueRange = 0f..1f
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    OutlinedButton(onClick = { draft = TtsHighlightStylePrefs() }) {
-                        Text(stringResource(R.string.tts_highlight_reset))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.action_cancel))
-                        }
-                        OutlinedButton(onClick = { onSave(draft) }) {
-                            Text(stringResource(R.string.action_save))
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    editingTarget?.let { target ->
-        val isBg = target == TtsColorEditTarget.BACKGROUND
-        val initial = if (isBg) {
-            draft.backgroundColor
-        } else if (draft.textColor.isSpecified) {
-            draft.textColor
-        } else {
-            themeTextColor
-        }
-        ThemeColorPickerDialog(
-            initialColor = initial,
-            title = stringResource(
-                if (isBg) R.string.tts_highlight_background else R.string.tts_highlight_text_color
-            ),
-            bgColor = themeBackgroundColor,
-            textColor = themeTextColor,
-            editingColorType = if (isBg) "bg" else "text",
-            onDismiss = { editingTarget = null },
-            onColorChanged = { picked ->
-                draft = if (isBg) {
-                    draft.copy(backgroundColor = picked)
-                } else {
-                    draft.copy(customTextColorEnabled = true, textColor = picked)
-                }
-                editingTarget = null
-            }
-        )
-    }
 }
 
 @Composable
@@ -451,7 +155,7 @@ fun ThemeBuilderView(
     isTexturedMode: Boolean,
     globalTextureAlpha: Float,
     onSave: (ReaderTheme) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
 ) {
     val context = LocalContext.current
     var importedTextures by remember { mutableStateOf(getImportedTextures(context)) }
@@ -530,10 +234,14 @@ internal fun CustomTexturePickerSection(
     importedTextures: List<String>,
     selectedTextureId: String?,
     onTextureSelected: (String?) -> Unit,
-    onImportTexture: () -> Unit
+    onImportTexture: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.theme_select_custom_texture), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 8.dp))
+        Text(
+            stringResource(R.string.theme_select_custom_texture),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             item {
@@ -542,11 +250,23 @@ internal fun CustomTexturePickerSection(
                     modifier = Modifier.size(72.dp),
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_import), tint = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(R.string.action_import), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = stringResource(R.string.action_import),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            stringResource(R.string.action_import),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }
@@ -560,13 +280,26 @@ internal fun CustomTexturePickerSection(
                     modifier = Modifier.size(72.dp),
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isSelected) 0.95f else 0.45f),
-                    border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(
+                        if (isSelected) 2.dp else 1.dp,
+                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
                 ) {
                     Box(
-                        modifier = Modifier.fillMaxSize().then(bitmap?.let {
-                            Modifier.drawBehind { drawRect(ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)), blendMode = BlendMode.SrcOver, alpha = 0.6f) }
-                        } ?: Modifier),
-                        contentAlignment = Alignment.Center
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                bitmap?.let {
+                                    Modifier.drawBehind {
+                                        drawRect(
+                                            ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)),
+                                            blendMode = BlendMode.SrcOver,
+                                            alpha = 0.6f,
+                                        )
+                                    }
+                                } ?: Modifier,
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
                         if (isSelected) Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
                     }
@@ -584,7 +317,7 @@ fun ThemeColorPickerDialog(
     textColor: Color,
     editingColorType: String,
     onDismiss: () -> Unit,
-    onColorChanged: (Color) -> Unit
+    onColorChanged: (Color) -> Unit,
 ) {
     val configuration = LocalConfiguration.current
     com.aryan.reader.shared.ui.SharedReaderThemeColorPickerDialog(
@@ -613,7 +346,7 @@ fun HighlightColorPickerDialog(
     initialColors: Map<PdfHighlightColor, Color>,
     initialSelection: PdfHighlightColor = PdfHighlightColor.YELLOW,
     onDismiss: () -> Unit,
-    onSave: (Map<PdfHighlightColor, Color>) -> Unit
+    onSave: (Map<PdfHighlightColor, Color>) -> Unit,
 ) {
     SharedHighlightPaletteSlotDialog(
         title = stringResource(R.string.highlight_customize_title),
@@ -624,6 +357,6 @@ fun HighlightColorPickerDialog(
         onSave = { saved ->
             onSave(PdfHighlightColor.entries.mapIndexed { index, slot -> slot to saved[index] }.toMap())
         },
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
     )
 }
