@@ -89,7 +89,8 @@ fun ReaderThemePanel(
     globalLabel: String? = null,
     localDescription: String? = null,
     globalDescription: String? = null,
-    selectModeLabel: String? = null
+    selectModeLabel: String? = null,
+    onTtsHighlightStyleChanged: (TtsHighlightStylePrefs) -> Unit = {}
 ) {
     val context = LocalContext.current
     var ttsPrefs by remember(isVisible) {
@@ -168,17 +169,14 @@ fun ReaderThemePanel(
             localDescription = localDescription ?: stringResource(R.string.auto_scroll_saved_for_file),
             selectMode = selectModeLabel ?: stringResource(R.string.content_desc_select_mode),
         ),
+        extraSectionContent = {
+            TtsHighlightQuickTrigger(
+                prefs = ttsPrefs,
+                onOpenEditor = { showTtsHighlightDialog = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
     )
-
-    if (isVisible) {
-        TtsHighlightQuickTrigger(
-            prefs = ttsPrefs,
-            onOpenEditor = { showTtsHighlightDialog = true },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-    }
 
     if (showTtsHighlightDialog) {
         val activeTheme = (customThemes + builtInThemes).firstOrNull { it.id == currentThemeId }
@@ -190,6 +188,7 @@ fun ReaderThemePanel(
             onSave = { updated ->
                 ttsPrefs = updated
                 saveTtsHighlightStylePrefs(context, updated)
+                onTtsHighlightStyleChanged(updated)
                 showTtsHighlightDialog = false
             }
         )
@@ -263,7 +262,7 @@ private fun TtsHighlightColorsDialog(
     onDismiss: () -> Unit,
     onSave: (TtsHighlightStylePrefs) -> Unit
 ) {
-    var draft by remember(initialPrefs) { mutableStateOf(initialPrefs) }
+    var draft by remember { mutableStateOf(initialPrefs) }
     var editingTarget by remember { mutableStateOf<TtsColorEditTarget?>(null) }
 
     Dialog(onDismissRequest = onDismiss) {
