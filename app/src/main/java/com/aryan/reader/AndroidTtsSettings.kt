@@ -326,7 +326,7 @@ private fun TtsHighlightSettingsSheet(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = stringResource(R.string.tts_highlight_preview_label),
+                        text = "Preview",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -338,7 +338,7 @@ private fun TtsHighlightSettingsSheet(
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.tts_highlight_preview_text),
+                            text = "Sample highlighted sentence during read-aloud.",
                             color = previewFg,
                             style = MaterialTheme.typography.bodyMedium,
                         )
