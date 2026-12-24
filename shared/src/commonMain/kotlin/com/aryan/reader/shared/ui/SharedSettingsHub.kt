@@ -145,6 +145,7 @@ fun SharedSettingsHub(
     onPdfReaderDefaultSettingsChange: (ReaderSettings) -> Unit = onReaderDefaultSettingsChange,
     ttsReplacementPreferences: ReaderTtsReplacementPreferences,
     onTtsReplacementPreferencesChange: (ReaderTtsReplacementPreferences) -> Unit,
+    onOpenTtsHighlightSettings: (() -> Unit)? = null,
     onAction: (SharedSettingsAction) -> Unit,
     modifier: Modifier = Modifier,
     readerToolbarPreferences: ReaderToolbarPreferences? = null,
@@ -197,6 +198,7 @@ fun SharedSettingsHub(
             onToolbarPreferencesChange = onReaderToolbarPreferencesChange,
             ttsReplacementPreferences = ttsReplacementPreferences,
             onTtsReplacementPreferencesChange = onTtsReplacementPreferencesChange,
+            onOpenTtsHighlightSettings = onOpenTtsHighlightSettings,
             customFonts = customFonts,
             onPickCustomFont = onPickCustomFont,
             customReaderThemes = customReaderThemes,
@@ -992,6 +994,7 @@ private fun SettingsDetailPage(
     onToolbarPreferencesChange: (ReaderToolbarPreferences) -> Unit,
     ttsReplacementPreferences: ReaderTtsReplacementPreferences,
     onTtsReplacementPreferencesChange: (ReaderTtsReplacementPreferences) -> Unit,
+    onOpenTtsHighlightSettings: (() -> Unit)?,
     customFonts: List<CustomFontItem>,
     onPickCustomFont: (() -> String?)?,
     customReaderThemes: List<ReaderTheme>,
@@ -1122,12 +1125,48 @@ private fun SettingsDetailPage(
                         }
                     }
                     SharedSettingsDestination.GLOBAL_TTS_REPLACEMENTS -> {
-                        SharedReaderTtsReplacementControls(
-                            preferences = ttsReplacementPreferences,
-                            bookId = "global",
-                            onPreferencesChange = onTtsReplacementPreferencesChange,
-                            allowBookScope = false
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(SpaceLg)) {
+                            if (onOpenTtsHighlightSettings != null) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClick = onOpenTtsHighlightSettings)
+                                        .padding(vertical = SpaceXs),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(SpaceLg)
+                                ) {
+                                    SharedTonalIconBadge(icon = Icons.Default.Palette)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpaceXxs)) {
+                                        Text(
+                                            text = readerString("tts_highlight_colors_title", "TTS highlight colors"),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = readerString(
+                                                "tts_highlight_colors_desc",
+                                                "Customize sentence highlight background, opacity, and text color."
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(ChevronSize),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                            SharedReaderTtsReplacementControls(
+                                preferences = ttsReplacementPreferences,
+                                bookId = "global",
+                                onPreferencesChange = onTtsReplacementPreferencesChange,
+                                allowBookScope = false
+                            )
+                        }
                     }
                     else -> Text(
                         readerSharedText(page.summary),
