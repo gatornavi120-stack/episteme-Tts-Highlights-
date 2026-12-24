@@ -163,6 +163,8 @@ fun SettingsScreen(
         mutableStateOf(loadTtsReplacementPreferences(context))
     }
     var ttsMode by remember(context) { mutableStateOf(loadTtsMode(context)) }
+    var ttsHighlightStyle by remember(context) { mutableStateOf(loadTtsHighlightStyle(context)) }
+    var showTtsHighlightSheet by remember { mutableStateOf(false) }
     var cloudFolderSelection by remember(context, uiState.currentUser?.uid) {
         mutableStateOf(
             uiState.currentUser?.uid?.trim()
@@ -335,6 +337,10 @@ fun SettingsScreen(
             onTtsReplacementPreferencesChange = { preferences ->
                 ttsReplacementPreferences = preferences
                 saveTtsReplacementPreferences(context, preferences)
+            },
+            onOpenTtsHighlightSettings = {
+                showTtsHighlightSheet = true
+                showTtsSettingsSheet = true
             },
             customFonts = sharedFonts,
             // The shared control applies a *synchronously returned* path, but a picker sheet is
@@ -584,7 +590,10 @@ fun SettingsScreen(
     if (showTtsSettingsSheet) {
         TtsSettingsSheet(
             isVisible = true,
-            onDismiss = { showTtsSettingsSheet = false },
+            onDismiss = {
+                showTtsSettingsSheet = false
+                showTtsHighlightSheet = false
+            },
             currentMode = ttsMode,
             onModeChange = { mode ->
                 ttsMode = mode
@@ -594,7 +603,13 @@ fun SettingsScreen(
             onSpeakerChange = viewModel.ttsController::changeSpeaker,
             isTtsActive = isReaderTtsVoiceChangeLocked(ttsState.playbackSource, ttsState.sessionFinished),
             getAuthToken = { viewModel.getAuthToken() },
-            bookTitle = context.getString(R.string.reader_defaults)
+            bookTitle = context.getString(R.string.reader_defaults),
+            highlightStyle = ttsHighlightStyle,
+            onHighlightStyleChange = { updated ->
+                ttsHighlightStyle = updated
+                saveTtsHighlightStyle(context, updated)
+            },
+            showHighlightSheetInitially = showTtsHighlightSheet
         )
     }
 
