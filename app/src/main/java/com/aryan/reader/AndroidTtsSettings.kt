@@ -173,106 +173,110 @@ fun TtsSettingsSheet(
         onDispose { cloudTts?.release() }
     }
 
-    var showHighlightSheet by remember(showHighlightSheetInitially) {
-        mutableStateOf(showHighlightSheetInitially)
+    var showHighlightSheet by remember { mutableStateOf(showHighlightSheetInitially) }
+    LaunchedEffect(showHighlightSheetInitially) {
+        if (showHighlightSheetInitially) {
+            showHighlightSheet = true
+        }
     }
     var activeColorTarget by remember { mutableStateOf<ReaderTtsHighlightColorTarget?>(null) }
 
     CompositionLocalProvider(
         LocalSharedStringResolver provides androidSharedStringResolver(context)
     ) {
-        if (!showHighlightSheet) {
-            SharedMobileReaderTtsSettingsSheet(
-                tts = localTts,
-                onDismiss = onDismiss,
-                cloudTts = cloudTts,
-                cloudTtsModeEnabled = currentMode == TtsPlaybackManager.TtsMode.CLOUD,
-                onCloudTtsModeChange = { isCloud ->
-                    onModeChange(
-                        if (isCloud) TtsPlaybackManager.TtsMode.CLOUD
-                        else TtsPlaybackManager.TtsMode.BASE
-                    )
-                },
-                cloudTtsVoiceId = currentSpeakerId,
-                onCloudTtsVoiceChange = onSpeakerChange,
-                onClearCloudTtsCache = { cloudTts?.clearCache() },
-                fishVoices = fishVoices,
-                expectFishVoices = expectFishVoices,
-                fishVoicesLoading = fishVoicesLoading,
-                favoriteCloudVoiceIds = favoriteVoiceIds,
-                onToggleFavoriteCloudVoice = { voiceId ->
-                    favoriteVoiceIds = toggleSharedMobileTtsVoiceFavorite(favoriteVoiceIds, voiceId)
-                    saveTtsFavoriteVoices(context, favoriteVoiceIds)
-                },
-                cloudVoiceLanguage = cloudVoiceLanguage,
-                onCloudVoiceLanguageChange = { language ->
-                    cloudVoiceLanguage = language
-                    saveCloudVoiceLanguage(context, language)
-                },
-                onClearCloudVoiceSamples = { cloudTts?.clearVoiceSamples() },
-                deviceVoiceIdentifier = deviceVoice,
-                onDeviceVoiceChange = { voice ->
-                    deviceVoice = voice
-                    saveDeviceVoiceName(context, voice)
-                },
-                voiceChangeLocked = isVoiceChangeLocked,
-                trace = { line -> Timber.tag(TTS_SETTINGS_TRACE_TAG).d(line) },
-            )
-        } else {
-            AndroidTtsHighlightSettingsSheet(
-                style = highlightStyle,
-                onStyleChange = { updated ->
-                    saveTtsHighlightStyle(context, updated)
-                    onHighlightStyleChange(updated)
-                },
-                onOpenColorPicker = { target -> activeColorTarget = target },
-                onBackToTts = {
-                    activeColorTarget = null
-                    showHighlightSheet = false
-                },
-                onDismiss = {
-                    activeColorTarget = null
-                    showHighlightSheet = false
-                    onDismiss()
-                },
-            )
-        }
-    }
-
-    // Swapped (never nested) color picker so it never flashes or dismisses a parent dialog.
-    val target = activeColorTarget
-    if (target != null) {
-        val bgColor = parseHexColor(highlightStyle.backgroundColorHex, Color(0xFFFFEB3B))
-        val textColor = parseHexColor(highlightStyle.textColorHex, Color(0xFF000000))
-        val initialColor = when (target) {
-            ReaderTtsHighlightColorTarget.BACKGROUND -> bgColor
-            ReaderTtsHighlightColorTarget.TEXT -> textColor
-        }
-        val titleRes = when (target) {
-            ReaderTtsHighlightColorTarget.BACKGROUND -> R.string.tts_highlight_background
-            ReaderTtsHighlightColorTarget.TEXT -> R.string.tts_highlight_text_color
-        }
-        ThemeColorPickerDialog(
-            initialColor = initialColor,
-            title = stringResource(titleRes),
-            bgColor = bgColor,
-            textColor = textColor,
-            editingColorType = if (target == ReaderTtsHighlightColorTarget.BACKGROUND) "bg" else "text",
-            onDismiss = { activeColorTarget = null },
-            onColorChanged = { picked ->
-                val pickedHex = colorToHex(picked)
-                val updated = when (target) {
-                    ReaderTtsHighlightColorTarget.BACKGROUND -> highlightStyle.copy(backgroundColorHex = pickedHex)
-                    ReaderTtsHighlightColorTarget.TEXT -> highlightStyle.copy(
-                        customTextColorEnabled = true,
-                        textColorHex = pickedHex,
-                    )
+        val target = activeColorTarget
+        when {
+            target != null -> {
+                val bgColor = parseHexColor(highlightStyle.backgroundColorHex, Color(0xFFFFEB3B))
+                val textColor = parseHexColor(highlightStyle.textColorHex, Color(0xFF000000))
+                val initialColor = when (target) {
+                    ReaderTtsHighlightColorTarget.BACKGROUND -> bgColor
+                    ReaderTtsHighlightColorTarget.TEXT -> textColor
                 }
-                saveTtsHighlightStyle(context, updated)
-                onHighlightStyleChange(updated)
-                activeColorTarget = null
-            },
-        )
+                val titleRes = when (target) {
+                    ReaderTtsHighlightColorTarget.BACKGROUND -> R.string.tts_highlight_background
+                    ReaderTtsHighlightColorTarget.TEXT -> R.string.tts_highlight_text_color
+                }
+                ThemeColorPickerDialog(
+                    initialColor = initialColor,
+                    title = stringResource(titleRes),
+                    bgColor = bgColor,
+                    textColor = textColor,
+                    editingColorType = if (target == ReaderTtsHighlightColorTarget.BACKGROUND) "bg" else "text",
+                    onDismiss = { activeColorTarget = null },
+                    onColorChanged = { picked ->
+                        val pickedHex = colorToHex(picked)
+                        val updated = when (target) {
+                            ReaderTtsHighlightColorTarget.BACKGROUND -> highlightStyle.copy(backgroundColorHex = pickedHex)
+                            ReaderTtsHighlightColorTarget.TEXT -> highlightStyle.copy(
+                                customTextColorEnabled = true,
+                                textColorHex = pickedHex,
+                            )
+                        }
+                        saveTtsHighlightStyle(context, updated)
+                        onHighlightStyleChange(updated)
+                        activeColorTarget = null
+                    },
+                )
+            }
+            showHighlightSheet -> {
+                AndroidTtsHighlightSettingsSheet(
+                    style = highlightStyle,
+                    onStyleChange = { updated ->
+                        saveTtsHighlightStyle(context, updated)
+                        onHighlightStyleChange(updated)
+                    },
+                    onOpenColorPicker = { pickerTarget -> activeColorTarget = pickerTarget },
+                    onBackToTts = {
+                        activeColorTarget = null
+                        showHighlightSheet = false
+                    },
+                    onDismiss = {
+                        activeColorTarget = null
+                        showHighlightSheet = false
+                        onDismiss()
+                    },
+                )
+            }
+            else -> {
+                SharedMobileReaderTtsSettingsSheet(
+                    tts = localTts,
+                    onDismiss = onDismiss,
+                    cloudTts = cloudTts,
+                    cloudTtsModeEnabled = currentMode == TtsPlaybackManager.TtsMode.CLOUD,
+                    onCloudTtsModeChange = { isCloud ->
+                        onModeChange(
+                            if (isCloud) TtsPlaybackManager.TtsMode.CLOUD
+                            else TtsPlaybackManager.TtsMode.BASE
+                        )
+                    },
+                    cloudTtsVoiceId = currentSpeakerId,
+                    onCloudTtsVoiceChange = onSpeakerChange,
+                    onClearCloudTtsCache = { cloudTts?.clearCache() },
+                    fishVoices = fishVoices,
+                    expectFishVoices = expectFishVoices,
+                    fishVoicesLoading = fishVoicesLoading,
+                    favoriteCloudVoiceIds = favoriteVoiceIds,
+                    onToggleFavoriteCloudVoice = { voiceId ->
+                        favoriteVoiceIds = toggleSharedMobileTtsVoiceFavorite(favoriteVoiceIds, voiceId)
+                        saveTtsFavoriteVoices(context, favoriteVoiceIds)
+                    },
+                    cloudVoiceLanguage = cloudVoiceLanguage,
+                    onCloudVoiceLanguageChange = { language ->
+                        cloudVoiceLanguage = language
+                        saveCloudVoiceLanguage(context, language)
+                    },
+                    onClearCloudVoiceSamples = { cloudTts?.clearVoiceSamples() },
+                    deviceVoiceIdentifier = deviceVoice,
+                    onDeviceVoiceChange = { voice ->
+                        deviceVoice = voice
+                        saveDeviceVoiceName(context, voice)
+                    },
+                    voiceChangeLocked = isVoiceChangeLocked,
+                    trace = { line -> Timber.tag(TTS_SETTINGS_TRACE_TAG).d(line) },
+                )
+            }
+        }
     }
 }
 
@@ -286,7 +290,10 @@ fun AndroidTtsHighlightSettingsSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var draft by remember(style) { mutableStateOf(style) }
+    var draft by remember { mutableStateOf(style) }
+    LaunchedEffect(style) {
+        draft = style
+    }
 
     val draftBgColor = remember(draft.backgroundColorHex) {
         parseHexColor(draft.backgroundColorHex, Color(0xFFFFEB3B))
