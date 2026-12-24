@@ -1102,10 +1102,6 @@ fun SharedReaderThemeColorPickerDialog(
     var hsv by remember(initialColor) { mutableStateOf(initialColor.toSharedHsvColor()) }
     val currentColor = hsv.toComposeColor()
 
-    LaunchedEffect(currentColor) {
-        onColorChanged(currentColor)
-    }
-
     fun updateFromColor(color: Color) {
         hsv = color.toSharedHsvColor()
     }
@@ -1193,7 +1189,14 @@ fun SharedReaderThemeColorPickerDialog(
                 }
                 Spacer(Modifier.height(24.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color.White)) {
+                    TextButton(onClick = onDismiss) {
+                        Text(readerString("action_cancel", "Cancel"), color = Color.Gray)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { onColorChanged(currentColor) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                    ) {
                         Text(labels.save, color = Color.Black, fontWeight = FontWeight.Bold)
                     }
                 }
