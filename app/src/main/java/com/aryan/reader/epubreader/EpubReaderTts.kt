@@ -43,9 +43,13 @@ import com.aryan.reader.loadTtsHighlightStyle
 import com.aryan.reader.paginatedreader.BookPaginator
 import com.aryan.reader.paginatedreader.EpubPageSpread
 import com.aryan.reader.paginatedreader.IPaginator
+import android.graphics.Color as AndroidColor
+import com.aryan.reader.shared.ReaderTtsHighlightStyle
 import com.aryan.reader.shared.ReaderTtsReplacementPreferences
 import com.aryan.reader.shared.ReaderTtsChainDecision
 import com.aryan.reader.shared.decideReaderTtsChain
+import com.aryan.reader.shared.normalizeTtsHighlightColorHex
+import com.aryan.reader.shared.normalizeTtsHighlightOpacity
 import com.aryan.reader.tts.TtsController
 import com.aryan.reader.tts.TtsPlaybackManager
 import com.aryan.reader.tts.TtsPlaybackManager.TtsMode
@@ -57,6 +61,13 @@ import java.io.File
 import kotlin.math.roundToInt
 
 private const val TTS_MODE_KEY = "tts_mode"
+
+private fun parseHexColorOrDefault(hex: String?, fallback: Color): Color {
+    val normalized = normalizeTtsHighlightColorHex(hex, "")
+    if (normalized.isBlank()) return fallback
+    return runCatching { Color(AndroidColor.parseColor(normalized)) }.getOrDefault(fallback)
+}
+
 
 private fun Color.toCssRgba(opacityOverride: Float? = null): String {
     val r = (red * 255f).roundToInt().coerceIn(0, 255)
@@ -321,13 +332,16 @@ fun TtsHighlightHandler(
         if (!text.isNullOrBlank() && !cfi.isNullOrBlank() && offset != -1) {
             val escapedText = escapeJsString(text)
             val escapedCfi = escapeJsString(cfi)
-            val highlightOpacity = highlightStyle.effectiveBackgroundColor.alpha.coerceIn(0f, 1f)
-            val sentenceBackgroundCss = highlightStyle.effectiveBackgroundColor.toCssRgba(highlightOpacity)
-            val sentenceTextCss = highlightStyle.effectiveTextColor(Color.Unspecified)
-                ?.takeIf { it.isSpecified }
-                ?.toCssRgba()
-                ?.let { "'${escapeJsString(it)}'" }
-                ?: "null"
+            val highlightOpacity = normalizeTtsHighlightOpacity(highlightStyle.backgroundOpacity, 0.35f)
+            val bgBaseColor = parseHexColorOrDefault(highlightStyle.backgroundColorHex, Color(0xFFFFEB3B))
+            val sentenceBackgroundCss = bgBaseColor.toCssRgba(highlightOpacity)
+            val sentenceTextCss = if (highlightStyle.customTextColorEnabled) {
+                val textBaseColor = parseHexColorOrDefault(highlightStyle.textColorHex, Color(0xFF000000))
+                val textOpacity = normalizeTtsHighlightOpacity(highlightStyle.textOpacity, 1f)
+                "'${escapeJsString(textBaseColor.toCssRgba(textOpacity))}'"
+            } else {
+                "null"
+            }
             val escapedSentenceBackgroundCss = escapeJsString(sentenceBackgroundCss)
             val jsCommand = """
                 javascript:(function(){
