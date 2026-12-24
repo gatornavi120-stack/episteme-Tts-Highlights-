@@ -30,6 +30,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
@@ -38,7 +39,7 @@ import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
 import com.aryan.reader.RenderMode
 import com.aryan.reader.epub.EpubChapter
-import com.aryan.reader.loadTtsHighlightStylePrefs
+import com.aryan.reader.loadTtsHighlightStyle
 import com.aryan.reader.paginatedreader.BookPaginator
 import com.aryan.reader.paginatedreader.EpubPageSpread
 import com.aryan.reader.paginatedreader.IPaginator
@@ -275,7 +276,18 @@ fun TtsHighlightHandler(
     loadedChunkCount: Int = 0,
 ) {
     val context = LocalContext.current
-    val highlightStyle = loadTtsHighlightStylePrefs(context)
+    val highlightStyle = remember(
+        context,
+        ttsState.currentText,
+        ttsState.sourceCfi,
+        ttsState.startOffsetInSource,
+        webViewContentRevision,
+        loadedChunkCount,
+        currentChapterIndex,
+        ttsChapterIndex,
+    ) {
+        loadTtsHighlightStyle(context)
+    }
 
     LaunchedEffect(
         ttsState.currentText,
@@ -286,7 +298,6 @@ fun TtsHighlightHandler(
         loadedChunkCount,
         currentChapterIndex,
         ttsChapterIndex,
-        highlightStyle,
     ) {
         val text = ttsState.currentText
         val cfi = ttsState.sourceCfi
@@ -314,7 +325,7 @@ fun TtsHighlightHandler(
             val sentenceBackgroundCss = highlightStyle.effectiveBackgroundColor.toCssRgba(highlightOpacity)
             val sentenceTextCss = highlightStyle.effectiveTextColor(Color.Unspecified)
                 ?.takeIf { it.isSpecified }
-                ?.toCssRgba(highlightOpacity)
+                ?.toCssRgba()
                 ?.let { "'${escapeJsString(it)}'" }
                 ?: "null"
             val escapedSentenceBackgroundCss = escapeJsString(sentenceBackgroundCss)
