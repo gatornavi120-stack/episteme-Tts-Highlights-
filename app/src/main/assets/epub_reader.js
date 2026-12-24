@@ -195,7 +195,6 @@
                 background-color: var(--tts-sentence-bg) !important;
                 /* Semi-transparent Gold */
                 color: var(--tts-sentence-fg) !important;
-                opacity: var(--tts-highlight-opacity);
                 display: inline !important;
                 text-align: initial !important;
                 text-align-last: auto !important;
@@ -226,8 +225,7 @@
             html.dark-theme span.tts-highlight {
                 background-color: var(--tts-sentence-bg);
                 color: var(--tts-sentence-fg);
-                opacity: var(--tts-highlight-opacity);
-            }
+                }
 
             /* User Highlights: wrapping text must never change layout.
                Publication CSS is injected verbatim, so pin every box/layout
@@ -2349,20 +2347,20 @@
 
         root.style.setProperty("--tts-highlight-opacity", String(opacity));
 
-        var effectiveSentenceBg = readerApplyOpacityToColor(sentenceBgCss, opacity);
-        if (effectiveSentenceBg) {
-            root.style.setProperty("--tts-sentence-bg", effectiveSentenceBg);
+        if (sentenceBgCss) {
+            root.style.setProperty("--tts-sentence-bg", sentenceBgCss);
         }
         if (sentenceTextCss) {
-            root.style.setProperty("--tts-sentence-fg", readerApplyOpacityToColor(sentenceTextCss, opacity));
+            root.style.setProperty("--tts-sentence-fg", sentenceTextCss);
         }
 
-        var effectiveWordBg = readerApplyOpacityToColor(wordBgCss || sentenceBgCss, opacity);
+        var effectiveWordBg = wordBgCss || sentenceBgCss;
         if (effectiveWordBg) {
             root.style.setProperty("--tts-word-bg", effectiveWordBg);
         }
-        if (wordTextCss || sentenceTextCss) {
-            root.style.setProperty("--tts-word-fg", readerApplyOpacityToColor(wordTextCss || sentenceTextCss, opacity));
+        var effectiveWordFg = wordTextCss || sentenceTextCss;
+        if (effectiveWordFg) {
+            root.style.setProperty("--tts-word-fg", effectiveWordFg);
         }
     };
 
