@@ -183,18 +183,10 @@
                 height: auto !important; line-height: normal !important;
             }
 
-            :root {
-                --tts-sentence-bg: rgba(255, 236, 179, 0.8);
-                --tts-sentence-fg: #000000;
-                --tts-word-bg: rgba(255, 213, 79, 0.8);
-                --tts-word-fg: #000000;
-                --tts-highlight-opacity: 0.8;
-            }
-
             .tts-highlight {
-                background-color: var(--tts-sentence-bg) !important;
+                background-color: rgba(255, 236, 179, 0.8);
                 /* Semi-transparent Gold */
-                color: var(--tts-sentence-fg) !important;
+                color: inherit;
                 display: inline !important;
                 text-align: initial !important;
                 text-align-last: auto !important;
@@ -211,21 +203,10 @@
                 box-decoration-break: clone;
             }
 
-            .tts-word-highlight {
-                background-color: var(--tts-word-bg) !important;
-                color: var(--tts-word-fg) !important;
-                opacity: var(--tts-highlight-opacity);
-                display: inline !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                border: 0 !important;
-                border-radius: 2px;
+            html.dark-theme span.tts-highlight:not([data-tts-custom-text="1"]) {
+                background-color: rgba(160, 140, 90, 0.8) !important;
+                color: #E0E0E0;
             }
-
-            html.dark-theme span.tts-highlight {
-                background-color: var(--tts-sentence-bg);
-                color: var(--tts-sentence-fg);
-                }
 
             /* User Highlights: wrapping text must never change layout.
                Publication CSS is injected verbatim, so pin every box/layout
@@ -809,7 +790,7 @@
         if (el.closest) {
             if (el.closest('svg')) return true;
             if (el.closest('a[href]')) return true;
-            if (el.closest('#reader-selection-menu, .reader-selection-handle, #reader-tts-highlight-layer')) return true;
+            if (el.closest('#reader-selection-menu, .reader-selection-handle, #reader-tts-highlight-layer, .tts-highlight')) return true;
             if (el.closest('span[class*="user-highlight-"], mark.reader-user-highlight, .reader-highlight')) return true;
         }
         return false;
@@ -2312,57 +2293,6 @@
         }
         return best;
     }
-
-    function readerApplyOpacityToColor(colorCss, opacity) {
-        if (!colorCss || typeof colorCss !== "string") return null;
-        var clamped = Math.max(0, Math.min(1, Number(opacity)));
-        if (Number.isNaN(clamped)) return colorCss;
-        var rgbaMatch = colorCss.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*[\d.]+)?\s*\)$/i);
-        if (rgbaMatch) {
-            return "rgba(" + rgbaMatch[1] + ", " + rgbaMatch[2] + ", " + rgbaMatch[3] + ", " + clamped + ")";
-        }
-        var hex = colorCss.trim();
-        if (/^#[0-9a-f]{6}$/i.test(hex)) {
-            var r = parseInt(hex.slice(1, 3), 16);
-            var g = parseInt(hex.slice(3, 5), 16);
-            var b = parseInt(hex.slice(5, 7), 16);
-            return "rgba(" + r + ", " + g + ", " + b + ", " + clamped + ")";
-        }
-        return colorCss;
-    }
-
-    window.setTtsHighlightStyle = function (
-        sentenceBgCss,
-        sentenceTextCss,
-        highlightOpacity,
-        wordBgCss,
-        wordTextCss
-    ) {
-        var root = document.documentElement;
-        if (!root) return;
-
-        var opacity = (typeof highlightOpacity === "number" && !Number.isNaN(highlightOpacity))
-            ? Math.max(0, Math.min(1, highlightOpacity))
-            : 0.8;
-
-        root.style.setProperty("--tts-highlight-opacity", String(opacity));
-
-        if (sentenceBgCss) {
-            root.style.setProperty("--tts-sentence-bg", sentenceBgCss);
-        }
-        if (sentenceTextCss) {
-            root.style.setProperty("--tts-sentence-fg", sentenceTextCss);
-        }
-
-        var effectiveWordBg = wordBgCss || sentenceBgCss;
-        if (effectiveWordBg) {
-            root.style.setProperty("--tts-word-bg", effectiveWordBg);
-        }
-        var effectiveWordFg = wordTextCss || sentenceTextCss;
-        if (effectiveWordFg) {
-            root.style.setProperty("--tts-word-fg", effectiveWordFg);
-        }
-    };
 
     window.removeHighlight = function () {
         var highlightNode;
