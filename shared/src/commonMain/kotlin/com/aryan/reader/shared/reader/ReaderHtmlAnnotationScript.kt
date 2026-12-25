@@ -1362,21 +1362,95 @@ internal fun readerHtmlAnnotationScript(): String = """
               function paintTtsOverlay(range) {
                 var layer = ensureTtsLayer();
                 layer.innerHTML = '';
-                var rects = Array.prototype.slice.call(range.getClientRects());
+                var rawRects = Array.prototype.slice.call(range.getClientRects ? range.getClientRects() : []);
+                var rects = rawRects
+                  .filter(function (r) { return r && r.width > 0 && r.height > 0; })
+                  .map(function (r) {
+                    return {
+                      left: r.left + window.scrollX,
+                      top: r.top + window.scrollY,
+                      right: r.right + window.scrollX,
+                      bottom: r.bottom + window.scrollY
+                    };
+                  })
+                  .sort(function (a, b) {
+                    return Math.abs(a.top - b.top) > 3 ? (a.top - b.top) : (a.left - b.left);
+                  });
+
+                if (!rects.length) {
+                  readerTtsLog('overlay_paint rects=' + rawRects.length + ' painted=0');
+                  return;
+                }
+
+                // Group rects into lines, then merge vertical leading gaps between consecutive lines
+                // so multi-line highlights render as one continuous block instead of striped pills.
+                var lines = [];
+                rects.forEach(function (r) {
+                  var lastLine = lines[lines.length - 1];
+                  if (!lastLine || r.top > lastLine.bottom + 2) {
+                    lines.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+                  } else {
+                    lastLine.left = Math.min(lastLine.left, r.left);
+                    lastLine.right = Math.max(lastLine.right, r.right);
+                    lastLine.top = Math.min(lastLine.top, r.top);
+                    lastLine.bottom = Math.max(lastLine.bottom, r.bottom);
+                  }
+                });
+
+                var maxGapToBridge = 28; // px: bridges normal line-height leading without spanning huge blocks
+                var bands = [];
+                lines.forEach(function (line) {
+                  var prev = bands[bands.length - 1];
+                  if (prev && (line.top - prev.bottom) <= maxGapToBridge) {
+                    prev.left = Math.min(prev.left, line.left);
+                    prev.right = Math.max(prev.right, line.right);
+                    prev.bottom = Math.max(prev.bottom, line.bottom);
+                  } else {
+                    bands.push({ left: line.left, top: line.top, right: line.right, bottom: line.bottom });
+                  }
+                });
+
                 var painted = 0;
-                rects.forEach(function (rect) {
-                  if (!rect || rect.width <= 0 || rect.height <= 0) return;
+                bands.forEach(function (band) {
+                  var width = band.right - band.left;
+                  var height = band.bottom - band.top;
+                  if (width <= 0 || height <= 0) return;
                   var marker = document.createElement('div');
                   marker.className = 'reader-tts-highlight-rect';
-                  marker.style.left = (rect.left + window.scrollX) + 'px';
-                  marker.style.top = (rect.top + window.scrollY) + 'px';
-                  marker.style.width = rect.width + 'px';
-                  marker.style.height = rect.height + 'px';
+                  marker.style.left = band.left + 'px';
+                  marker.style.top = band.top + 'px';
+                  marker.style.width = width + 'px';
+                  marker.style.height = height + 'px';
                   layer.appendChild(marker);
                   painted++;
                 });
-                readerTtsLog('overlay_paint rects=' + rects.length + ' painted=' + painted);
+                readerTtsLog('overlay_paint rects=' + rawRects.length + ' bands=' + bands.length + ' painted=' + painted);
               }
+              window.readerSetTtsHighlightStyle = function (stylePayload) {
+                var styleEl = document.getElementById('reader-tts-custom-style');
+                if (!styleEl) {
+                  styleEl = document.createElement('style');
+                  styleEl.id = 'reader-tts-custom-style';
+                  (document.head || document.documentElement).appendChild(styleEl);
+                }
+                if (!stylePayload) {
+                  styleEl.textContent = '';
+                  return;
+                }
+                var bgCss = stylePayload.backgroundCss || '';
+                var textCss = stylePayload.customTextColorEnabled && stylePayload.textCss ? stylePayload.textCss : '';
+                var rules = [];
+                if (bgCss) {
+                  rules.push('#reader-tts-highlight-layer .reader-tts-highlight-rect { background-color: ' + bgCss + ' !important; }');
+                  rules.push('::highlight(reader-tts-highlight) { background-color: ' + bgCss + ' !important; }');
+                }
+                if (textCss) {
+                  rules.push('.tts-highlight, span.tts-highlight, html.dark-theme span.tts-highlight { color: ' + textCss + ' !important; }');
+                  rules.push('::highlight(reader-tts-highlight) { color: ' + textCss + ' !important; }');
+                }
+                styleEl.textContent = rules.join('\n');
+                if (typeof refreshTtsHighlight === 'function') refreshTtsHighlight();
+              };
               function applyTtsLocator(locator) {
                 clearTtsHighlight();
                 readerTtsLocator = locator || null;
