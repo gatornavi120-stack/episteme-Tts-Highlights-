@@ -1,4 +1,4 @@
-name: Build Episteme OSS Offline Debug
+name: Build Episteme OSS Offline Release
 
 on:
   workflow_dispatch:
@@ -21,13 +21,14 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Assemble OSS Debug APK
-        run: ./gradlew :app:assembleOssDebug --no-build-cache --max-workers=1 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Assemble OSS Release APK
+        run: ./gradlew :app:assembleOssRelease --max-workers=1 -Pkotlin.daemon.jvmargs=-Xmx4g
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: episteme-oss-debug
+          name: episteme-oss-release
           path: |
-            app/build/outputs/apk/oss/debug/*.apk
-            app/build/outputs/renamed-apk/ossDebug/*.apk
+            app/build/outputs/apk/oss/release/*.apk
+            app/build/outputs/renamed-apk/ossRelease/*.apk
+            
